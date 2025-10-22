@@ -6,6 +6,7 @@
     <title>Earthquake List</title>
     <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no">
 
+    <!-- mapbox library for mapmaking below here: -->
     <!-- Including the Mapbox GL CSS file -->
     <link href="https://api.mapbox.com/mapbox-gl-js/v2.5.0/mapbox-gl.css" rel="stylesheet">
 
@@ -14,6 +15,7 @@
 
     <style>
         /* CSS styles for the layout and components */
+        /* body and container make sure main viewport of HTML page can occupy the full window */
         body {
             margin: 0;
             padding: 0;
@@ -26,6 +28,7 @@
             align-items: stretch;
         }
 
+        /* using flex display to responsively determine the size of side-panel and map */
         #side-panel {
             flex-basis: 500px;
             overflow-y: scroll;
@@ -39,6 +42,7 @@
             margin-bottom: 10px;
         }
 
+        /* styling the table */
         table {
             border-collapse: collapse;
             border-spacing: 0;
@@ -52,6 +56,7 @@
             padding: 16px;
         }
 
+        /* makes sure even rows in the table are slightly grayer than odd rows; creates zebra-striped table */
         tr:nth-child(even) {
             background-color: #f2f2f2;
         }
@@ -60,11 +65,13 @@
 
 <body>
     <main id="container">
+        <!-- table of earthquakes -->
         <div id="side-panel">
 
             <h2>Earthquake List</h2>
             <button>Sort by Magnitude</button>
 
+            <!-- javascript uses these HTML selectors to change the webpage when something happens -->
             <table>
                 <tr>
                     <th>id</th>
@@ -74,15 +81,20 @@
             </table>
 
         </div>
+        <!-- actual map of earthquakes -->
         <div id="map"></div>
 
     </main>
+
+    <!-- loads data and implements map visualization -->
     <script>
         // Define the Mapbox access token
+        // get mapbox token from creating an account at mapbox.com; can't see map without personal token
         mapboxgl.accessToken =
-            'pk.eyJ1IjoiamFrb2J6aGFvIiwiYSI6ImNpcms2YWsyMzAwMmtmbG5icTFxZ3ZkdncifQ.P9MBej1xacybKcDN_jehvw';
+            'pk.eyJ1Ijoiemhhb2JvIiwiYSI6ImNqaW85NzNrdDA3OXczcHQ5aTZvYmtjc2gifQ.ummEQxsRIweCIdv9CRRzOw';
 
         // Create the map object
+        // map is placed to the center of Japan
         let map = new mapboxgl.Map({
             container: 'map', // container ID
             style: 'mapbox://styles/mapbox/satellite-v9', // style URL
@@ -90,15 +102,18 @@
             center: [138, 38] // starting center
         });
 
-
+        // technique that enables program to start a long-running task and still be responsive to other events
+        // async function returns a promise to get data from geojson files; await waits for promise to finish and gets value(s) of geojson files
+        // table, map, and sorting are done inside async because geojson data is needed for those tasks
         async function geojsonFetch() {
-
+            // establish variables to hold fetched data; creates earthquakes and japan geojson objects
             let response, earthquakes, japan, table;
-            response = await fetch('assets/earthquakes.geojson');
+            response = await fetch('assets/earthquakes.geojson'); // return JSON response body to response object
             earthquakes = await response.json();
-            response = await fetch('assets/japan.json');
+            response = await fetch('assets/japan.json'); // return JSON response body to response object
             japan = await response.json();
 
+            // create earthquake list from geojson data
             table = document.getElementsByTagName("table")[0];
             let row, cell1, cell2, cell3;
             for (let i = 0; i < earthquakes.features.length; i++) {
@@ -114,7 +129,8 @@
             }
 
 
-            //load data to the map as new layers and table on the side.
+            // load data to the map as new layers and table on the side.
+            // each geojson data needs to be added to the map as a new data source and then as a new layer
             map.on('load', function loadingData() {
 
                 map.addSource('earthquakes', {
@@ -126,7 +142,7 @@
                     'id': 'earthquakes-layer',
                     'type': 'circle',
                     'source': 'earthquakes',
-                    'paint': {
+                    'paint': { // defines the style of the layer
                         'circle-radius': 8,
                         'circle-stroke-width': 2,
                         'circle-color': 'red',
@@ -156,11 +172,13 @@
 
         geojsonFetch();
 
+        // creating a button to sort the earthquake table by magnitude
         let btn = document.getElementsByTagName("button")[0];
 
         btn.addEventListener('click', sortTable);
 
         // define the function to sort table
+        // compares the two adjacent values and switches them if they are in the wrong order
         function sortTable(e) {
             let table, rows, switching, i, x, y, shouldSwitch;
             table = document.getElementsByTagName("table")[0];
